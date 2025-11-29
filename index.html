@@ -3,9 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إهداء المحادثة (مقفل مؤقتاً)</title>
+    <title>إهداء المحادثة (بدون قفل)</title>
     <!-- تحميل Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل مكتبة Tone.js لإنشاء الأصوات برمجياً -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
     <!-- تحميل خط Changa الجذاب للغة العربية -->
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Changa:wght@300;600;800&display=swap');
@@ -24,7 +26,7 @@
             overflow: hidden; 
         }
 
-        /* ستايل شاشة القفل والأسئلة (القفل يأخذ الأولوية) */
+        /* ستايل شاشة الأسئلة والحاويات الرئيسية */
         .full-screen-container {
             position: fixed;
             top: 0;
@@ -39,23 +41,6 @@
             z-index: 50;
         }
 
-        /* ستايل شاشة القفل */
-        #lock-screen {
-            flex-direction: column;
-            text-align: center;
-            color: white;
-            z-index: 100;
-        }
-
-        #lock-timer {
-            font-size: 2.5rem;
-            font-weight: 800;
-            color: #ec4899; /* Pink-500 */
-            text-shadow: 0 0 15px rgba(236, 72, 153, 0.7);
-            min-height: 50px; 
-            letter-spacing: 2px;
-        }
-        
         /* تأثيرات الخلفية الزجاجية وإطار الهاتف */
         #quiz-card {
             background: rgba(255, 255, 255, 0.05);
@@ -174,31 +159,8 @@
     </div>
 
 
-    <!-- 0. شاشة القفل (تظهر إذا لم يحن الوقت) -->
-    <div id="lock-screen" class="full-screen-container">
-        <div class="p-8 bg-gray-900/50 rounded-2xl shadow-xl border border-blue-600/30">
-            <h1 class="text-4xl font-extrabold mb-4 text-blue-300">
-                اعتذر زينبي روحي وتعاي غير وكت 🌚❤️ 
-            </h1>
-            <p class="text-lg text-gray-300 mb-6">
-                (القفل حقيقي، سيتم الفتح في الموعد المحدد)
-            </p>
-
-            <div class="bg-black/50 p-6 rounded-xl shadow-inner">
-                <p class="text-sm font-light text-gray-400 mb-2">
-                    الوقت المتبقي لفتح المحتوى:
-                </p>
-                <div id="lock-timer">00:00:00:00</div>
-            </div>
-            
-            <p class="text-sm text-gray-500 mt-4 italic">
-                (التاريخ الأصلي لإطلاق الهدية هو ليلة رأس السنة)
-            </p>
-        </div>
-    </div>
-
-    <!-- 1. واجهة الأسئلة (مخفية مبدئياً) -->
-    <div id="main-container-quiz" class="full-screen-container hidden opacity-0">
+    <!-- 1. واجهة الأسئلة (تبدأ هنا مباشرة) -->
+    <div id="main-container-quiz" class="full-screen-container opacity-0">
         <div id="quiz-card">
             <div id="quiz-step-1" class="transition-opacity duration-500">
                 <h1 class="text-3xl md:text-4xl font-extrabold mb-4 text-pink-400">
@@ -454,8 +416,7 @@
         // ------------------
         // عناصر DOM والثوابت
         // ------------------
-        const lockScreen = document.getElementById('lock-screen');
-        const lockTimer = document.getElementById('lock-timer');
+        // *** تم إزالة العناصر المتعلقة بالقفل ***
         const answerInput = document.getElementById('answer-input');
         const checkButton = document.getElementById('check-button');
         const messageArea = document.getElementById('message-area');
@@ -497,50 +458,6 @@
 
         // عدد الخطوات الإجمالي للرسوم المتحركة
         const TOTAL_ANIMATION_STEPS = 500; 
-        
-        // ********************************************
-        // ******* تم تحديد وقت الفتح الأصلي: 31 ديسمبر 2025، الساعة 11:00 مساءً (قبل رأس السنة بساعة) **********
-        // ********************************************
-        const LOCK_TIME = new Date('2025-12-31T23:00:00'); // YYYY-MM-DDT23:00:00
-        // ********************************************
-
-        // ------------------
-        // 0. منطق قفل الوقت
-        // ------------------
-        function formatTime(ms) {
-            const days = Math.floor(ms / (1000 * 60 * 60 * 24));
-            const hours = Math.floor((ms % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-            const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
-            const seconds = Math.floor((ms % (1000 * 60)) / 1000);
-
-            // تأكد من عدم عرض قيم سالبة
-            if (ms < 0) return "00:00:00:00"; 
-            
-            return `${String(days).padStart(2, '0')}:${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-        }
-
-        function checkAccess() {
-            const now = new Date();
-            const timeRemaining = LOCK_TIME.getTime() - now.getTime();
-
-            if (timeRemaining <= 0) {
-                // وقت الفتح حان
-                clearInterval(window.countdownInterval);
-                lockScreen.classList.add('opacity-0');
-                
-                setTimeout(() => {
-                    lockScreen.classList.add('hidden');
-                    // إظهار شاشة الاختبار
-                    mainQuizContainer.classList.remove('hidden');
-                    requestAnimationFrame(() => { mainQuizContainer.classList.remove('opacity-0'); });
-                }, 500);
-            } else {
-                // المحتوى مقفل
-                lockTimer.textContent = formatTime(timeRemaining);
-                lockScreen.classList.remove('hidden', 'opacity-0');
-                mainQuizContainer.classList.add('hidden', 'opacity-0');
-            }
-        }
         
         // ------------------
         // 1. وظائف توليد الرسائل
@@ -805,6 +722,9 @@
 
             // الانتقال إلى الرسالة النهائية (الخطوة 5) بعد عرض الرسالة المخفية
             setTimeout(() => {
+                // تشغيل نغمة النجاح هنا
+                playSuccessChime(); 
+                
                 envelopeRevealStep4.classList.add('opacity-0');
                 
                 setTimeout(() => {
@@ -824,6 +744,9 @@
         // ------------------
 
         const handleCheckAnswer = async () => {
+            // تهيئة الصوت عند أول تفاعل لضمان عمله على الأجهزة المحمولة
+            Tone.start(); 
+            
             const normalizeArabic = (text) => text.trim().toLowerCase()
                 .replace(/أ|إ|آ/g, 'ا') 
                 .replace(/ة/g, 'ه')     
@@ -867,8 +790,54 @@
             }
         };
 
+
         // ------------------
-        // 6. منطق توليد القلوب والحروف (مطر الخلفية)
+        // 6. منطق توليد النغمات باستخدام Tone.js
+        // ------------------
+        let synth;
+
+        function initializeSynth() {
+            // استخدام Polysynth (عدة أصوات) لنغمة أثرى
+            synth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: {
+                    type: "fmsine",
+                    modulationType: "square",
+                    harmonicity: 0.5,
+                    modulationIndex: 1.2
+                },
+                envelope: {
+                    attack: 0.001,
+                    decay: 0.6,
+                    sustain: 0.05,
+                    release: 0.8
+                }
+            }).toDestination();
+            // إضافة تأثير Reverberation (صدى) خفيف
+            const reverb = new Tone.Reverb(2).toDestination();
+            synth.connect(reverb);
+        }
+
+
+        function playSuccessChime() {
+            if (!synth) initializeSynth(); 
+
+            // نغمة احتفالية بسيطة (A major arpeggio)
+            const notes = ["C5", "E5", "G5", "C6"];
+            const duration = "8n"; // ثمن النوتة
+
+            // تشغيل النوتات متتالية (Arpeggio)
+            let time = Tone.now();
+            notes.forEach((note, index) => {
+                // تأخير بسيط لكل نوتة
+                synth.triggerAttackRelease(note, duration, time + index * 0.1); 
+            });
+            
+            // نوتة نهائية تدوم أطول قليلاً
+            synth.triggerAttackRelease("C6", "2n", time + 0.4); 
+        }
+
+        // ------------------
+        // 7. منطق توليد القلوب والحروف (مطر الخلفية)
         // ------------------
         function generateRain() {
             const symbols = ['❤️', 'F', 'Z'];
@@ -913,15 +882,18 @@
 
 
         // ------------------
-        // 7. ربط الأحداث والتهيئة الأولية
+        // 8. ربط الأحداث والتهيئة الأولية
         // ------------------
         window.onload = function() {
             // 1. توليد تأثير الأمطار
             generateRain();
 
-            // 2. بدء عداد القفل
-            checkAccess();
-            window.countdownInterval = setInterval(checkAccess, 1000);
+            // 2. بدء التطبيق فوراً بشاشة الاختبار (تم إزالة checkAccess)
+            mainQuizContainer.classList.remove('hidden');
+            requestAnimationFrame(() => { mainQuizContainer.classList.remove('opacity-0'); });
+            
+            // تهيئة الـ Synth مبدئياً لتقليل التأخير
+            initializeSynth(); 
 
             // 3. ربط أحداث شاشة الأسئلة
             checkButton.addEventListener('click', handleCheckAnswer);
@@ -952,4 +924,3 @@
     </script>
 </body>
 </html>
-
